@@ -9,7 +9,7 @@
 // 1. API CONFIGURATION
 // =====================================
 
-const RECENT_REPORTS_API = "http://localhost:5000/api/reports";
+const RECENT_REPORTS_API = `${API_BASE_URL}/api/reports`;
 
 const recentItemsContainer = document.getElementById(
     "recentItemsContainer"
@@ -72,12 +72,14 @@ function displayRecentItems(reports) {
 
 
     // Sort latest reports first
+
     const recentReports = [...reports]
         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
         .slice(0, 4);
 
 
     // EMPTY STATE
+
     if (recentReports.length === 0) {
 
         recentItemsContainer.innerHTML = `
@@ -100,6 +102,7 @@ function displayRecentItems(reports) {
 
 
     // GENERATE ITEM CARDS
+
     recentItemsContainer.innerHTML = recentReports.map(function(report) {
 
         const badgeClass =

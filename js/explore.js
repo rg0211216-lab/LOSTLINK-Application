@@ -4,7 +4,9 @@
 // MONGODB BACKEND INTEGRATION
 // =====================================
 
+
 // 1. GET HTML ELEMENTS
+
 const exploreGrid = document.getElementById("exploreGrid");
 const itemCount = document.getElementById("itemCount");
 
@@ -15,6 +17,7 @@ const categoryButtons = document.querySelectorAll(".category_btn");
 
 
 // 2. FILTER STATES
+
 let exploreReports = [];
 
 let selectedType = "all";
@@ -23,6 +26,7 @@ let searchText = "";
 
 
 // 3. HTML SECURITY HELPER
+
 function escapeExploreHTML(value) {
 
     return String(value ?? "").replace(/[&<>"']/g, function(character) {
@@ -42,8 +46,11 @@ function escapeExploreHTML(value) {
 }
 
 
-// 4. FETCH REPORTS FROM MONGODB
+// 4. FETCH REPORTS FROM LIVE BACKEND
+
 async function fetchExploreReports() {
+
+    if (!exploreGrid) return;
 
     try {
 
@@ -55,7 +62,7 @@ async function fetchExploreReports() {
         `;
 
         const response = await fetch(
-            "http://localhost:5000/api/reports"
+            `${API_BASE_URL}/api/reports`
         );
 
         const data = await response.json();
@@ -68,10 +75,14 @@ async function fetchExploreReports() {
 
         }
 
+
         // Store reports received from MongoDB
+
         exploreReports = data.reports || [];
 
+
         // Apply filters and display reports
+
         applyExploreFilters();
 
     }
@@ -80,7 +91,9 @@ async function fetchExploreReports() {
 
         console.error("Explore Reports Error:", error);
 
-        itemCount.textContent = "0 Items";
+        if (itemCount) {
+            itemCount.textContent = "0 Items";
+        }
 
         exploreGrid.innerHTML = `
             <div class="explore_empty">
@@ -95,10 +108,15 @@ async function fetchExploreReports() {
 
 
 // 5. DISPLAY REPORTS
+
 function displayExploreItems(reports) {
 
-    itemCount.textContent =
-        `${reports.length} ${reports.length === 1 ? "Item" : "Items"}`;
+    if (!exploreGrid) return;
+
+    if (itemCount) {
+        itemCount.textContent =
+            `${reports.length} ${reports.length === 1 ? "Item" : "Items"}`;
+    }
 
     if (reports.length === 0) {
 
@@ -114,6 +132,7 @@ function displayExploreItems(reports) {
 
 
     // Sort latest reports first
+
     const sortedReports = [...reports].sort(function(a, b) {
 
         return new Date(b.createdAt || b.itemDate) -
@@ -125,6 +144,7 @@ function displayExploreItems(reports) {
     exploreGrid.innerHTML = sortedReports.map(function(report) {
 
         // MongoDB stores Lost and Found with capital letters
+
         const itemType = String(report.itemType || "").toLowerCase();
 
         const badgeClass =
@@ -134,14 +154,18 @@ function displayExploreItems(reports) {
 
 
         // Display uploaded image or default icon
+
         const itemImage = report.image
             ? `<img src="${escapeExploreHTML(report.image)}" alt="Item image">`
             : `<span class="default_item_icon">📦</span>`;
 
 
         // Format report date
+
         const reportDate = report.createdAt
-            ? new Date(report.createdAt).toLocaleDateString("en-IN")
+            ? escapeExploreHTML(
+                new Date(report.createdAt).toLocaleDateString("en-IN")
+              )
             : escapeExploreHTML(report.itemDate);
 
 
@@ -187,27 +211,38 @@ function displayExploreItems(reports) {
 
 
 // 6. APPLY ALL FILTERS
+
 function applyExploreFilters() {
 
     const filteredReports = exploreReports.filter(function(report) {
 
         // Hide resolved reports
+
         const isActive = report.status !== "Resolved";
 
+
         // Lost / Found filter
+
         const matchesType =
             selectedType === "all" ||
             String(report.itemType).toLowerCase() === selectedType;
 
+
         // Category filter
+
         const matchesCategory =
             selectedCategory === "all" ||
             String(report.category).toLowerCase() ===
             selectedCategory.toLowerCase();
 
+
         // Search filter
+
         const matchesSearch =
-            String(report.itemName).toLowerCase().includes(searchText);
+            String(report.itemName || "")
+                .toLowerCase()
+                .includes(searchText);
+
 
         return (
             isActive &&
@@ -224,6 +259,7 @@ function applyExploreFilters() {
 
 
 // 7. LOST / FOUND FILTER BUTTONS
+
 filterButtons.forEach(function(button) {
 
     button.addEventListener("click", function() {
@@ -244,6 +280,7 @@ filterButtons.forEach(function(button) {
 
 
 // 8. CATEGORY FILTER BUTTONS
+
 categoryButtons.forEach(function(button) {
 
     button.addEventListener("click", function() {
@@ -264,14 +301,20 @@ categoryButtons.forEach(function(button) {
 
 
 // 9. SEARCH FUNCTIONALITY
-searchInput.addEventListener("input", function() {
 
-    searchText = searchInput.value.trim().toLowerCase();
+if (searchInput) {
 
-    applyExploreFilters();
+    searchInput.addEventListener("input", function() {
 
-});
+        searchText = searchInput.value.trim().toLowerCase();
+
+        applyExploreFilters();
+
+    });
+
+}
 
 
 // 10. INITIALIZE EXPLORE PAGE
+
 fetchExploreReports();

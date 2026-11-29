@@ -214,7 +214,7 @@ async function fetchDashboardReports() {
     try {
 
         const response = await fetch(
-            "http://localhost:5000/api/reports/my",
+            `${API_BASE_URL}/api/reports/my`,
             {
                 method: "GET",
 
@@ -459,7 +459,7 @@ async function fetchReceivedClaimRequests() {
     try {
 
         const response = await fetch(
-            "http://localhost:5000/api/claims/received",
+            `${API_BASE_URL}/api/claims/received`,
             {
                 method: "GET",
 
@@ -601,7 +601,7 @@ if (claimRequestsContainer) {
                 try {
 
                     const response = await fetch(
-                        `http://localhost:5000/api/claims/${encodeURIComponent(claimId)}/review`,
+                        `${API_BASE_URL}/api/claims/${encodeURIComponent(claimId)}/review`,
                         {
                             method: "PATCH",
 
@@ -629,6 +629,7 @@ if (claimRequestsContainer) {
                     await fetchReceivedClaimRequests();
 
                     // Refresh report statistics after approval
+
                     if (action === "approve") {
                         await fetchDashboardReports();
                     }

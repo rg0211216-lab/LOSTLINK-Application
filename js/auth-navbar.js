@@ -1,7 +1,7 @@
 
-/* =========================================
-   LOSTLINK DYNAMIC AUTH NAVBAR SYSTEM
-========================================= */
+// =========================================
+// LOSTLINK DYNAMIC AUTH NAVBAR SYSTEM
+// =========================================
 
 
 // =========================================
@@ -37,11 +37,13 @@ function updateAuthNavbar() {
 
     // If student is not logged in
     else {
+
         authNav.innerHTML = `
-        <a href="login.html" class="logout-btn">
-            Login
-        </a>
-    `;
+            <a href="login.html" class="logout-btn">
+                Login
+            </a>
+        `;
+
     }
 
 }
@@ -58,7 +60,7 @@ updateAuthNavbar();
 // 3. GLOBAL LOGOUT FUNCTIONALITY
 // =========================================
 
-document.addEventListener("click", function (event) {
+document.addEventListener("click", function(event) {
 
     // Find Logout button
     const logoutButton = event.target.closest(
@@ -74,10 +76,11 @@ document.addEventListener("click", function (event) {
 
 
     // =====================================
-    // REMOVE LOGIN SESSION
+    // REMOVE COMPLETE LOGIN SESSION
     // =====================================
 
     sessionStorage.removeItem("loggedInStudent");
+    sessionStorage.removeItem("authToken");
 
 
     // =====================================
@@ -94,7 +97,9 @@ document.addEventListener("click", function (event) {
     const protectedPages = [
         "dashboard.html",
         "report.html",
-        "my-reports.html"
+        "my-reports.html",
+        "my-claims.html",
+        "admin-dashboard.html"
     ];
 
 
@@ -104,10 +109,8 @@ document.addEventListener("click", function (event) {
 
     if (protectedPages.includes(currentPage)) {
 
-        // Save logout notification flag
         sessionStorage.setItem("logoutSuccess", "true");
 
-        // Redirect to login page
         window.location.replace("login.html");
 
         return;
@@ -119,10 +122,8 @@ document.addEventListener("click", function (event) {
     // LOGOUT FROM PUBLIC PAGES
     // =====================================
 
-    // Update navbar immediately
     updateAuthNavbar();
 
-    // Show logout notification
     if (typeof showAppNotification === "function") {
 
         showAppNotification(
@@ -131,14 +132,14 @@ document.addEventListener("click", function (event) {
             "👋"
         );
 
-        // Automatically redirect after 1.5 seconds
-        setTimeout(function () {
+        setTimeout(function() {
             window.location.replace("login.html");
         }, 1500);
 
     } else {
-        window.location.replace("login.html");
-    }
 
+        window.location.replace("login.html");
+
+    }
 
 });

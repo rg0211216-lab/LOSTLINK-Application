@@ -11,6 +11,9 @@ const adminStudent = JSON.parse(
 
 const authToken = sessionStorage.getItem("authToken");
 
+// Base URL from config.js
+const ADMIN_API = `${API_BASE_URL}/api`;
+
 
 // 2. CHECK ADMIN AUTHENTICATION
 
@@ -90,10 +93,10 @@ async function loadAdminDashboard() {
             messagesData
         ] = await Promise.all([
 
-            adminAPI("http://localhost:5000/api/admin/students"),
-            adminAPI("http://localhost:5000/api/reports/admin/all"),
-            adminAPI("http://localhost:5000/api/admin/claims"),
-            adminAPI("http://localhost:5000/api/admin/messages")
+            adminAPI(`${ADMIN_API}/admin/students`),
+            adminAPI(`${ADMIN_API}/reports/admin/all`),
+            adminAPI(`${ADMIN_API}/admin/claims`),
+            adminAPI(`${ADMIN_API}/admin/messages`)
 
         ]);
 
@@ -105,17 +108,15 @@ async function loadAdminDashboard() {
 
         // UPDATE STATISTICS
 
-        document.getElementById("totalStudents").textContent =
-            students.length;
+        const totalStudents = document.getElementById("totalStudents");
+        const totalReports = document.getElementById("totalReports");
+        const totalClaims = document.getElementById("totalClaims");
+        const totalMessages = document.getElementById("totalMessages");
 
-        document.getElementById("totalReports").textContent =
-            reports.length;
-
-        document.getElementById("totalClaims").textContent =
-            claims.length;
-
-        document.getElementById("totalMessages").textContent =
-            messages.length;
+        if (totalStudents) totalStudents.textContent = students.length;
+        if (totalReports) totalReports.textContent = reports.length;
+        if (totalClaims) totalClaims.textContent = claims.length;
+        if (totalMessages) totalMessages.textContent = messages.length;
 
 
         // DISPLAY STUDENTS
@@ -233,7 +234,7 @@ async function loadAdminClaims() {
         `;
 
         const data = await adminAPI(
-            "http://localhost:5000/api/claims/admin/all"
+            `${ADMIN_API}/claims/admin/all`
         );
 
         const claims = data.claims || [];
@@ -243,17 +244,29 @@ async function loadAdminClaims() {
 
         // UPDATE CLAIM STATISTICS
 
-        document.getElementById("adminTotalClaims").textContent =
-            claims.length;
+        const totalClaims = document.getElementById("adminTotalClaims");
+        const pendingClaims = document.getElementById("adminPendingClaims");
+        const approvedClaims = document.getElementById("adminApprovedClaims");
+        const rejectedClaims = document.getElementById("adminRejectedClaims");
 
-        document.getElementById("adminPendingClaims").textContent =
-            claims.filter(c => c.status === "Pending").length;
+        if (totalClaims) {
+            totalClaims.textContent = claims.length;
+        }
 
-        document.getElementById("adminApprovedClaims").textContent =
-            claims.filter(c => c.status === "Approved").length;
+        if (pendingClaims) {
+            pendingClaims.textContent =
+                claims.filter(c => c.status === "Pending").length;
+        }
 
-        document.getElementById("adminRejectedClaims").textContent =
-            claims.filter(c => c.status === "Rejected").length;
+        if (approvedClaims) {
+            approvedClaims.textContent =
+                claims.filter(c => c.status === "Approved").length;
+        }
+
+        if (rejectedClaims) {
+            rejectedClaims.textContent =
+                claims.filter(c => c.status === "Rejected").length;
+        }
 
 
         // EMPTY CLAIMS
@@ -428,7 +441,7 @@ async function submitAdminClaimReview(
     try {
 
         const response = await fetch(
-            `http://localhost:5000/api/claims/admin/${claimId}/review`,
+            `${ADMIN_API}/claims/admin/${encodeURIComponent(claimId)}/review`,
             {
                 method: "PATCH",
 

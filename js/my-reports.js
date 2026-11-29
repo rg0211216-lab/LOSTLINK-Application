@@ -1,8 +1,8 @@
 
- // =====================================
- // LOSTLINK - MY REPORTS
- // FULL MONGODB INTEGRATION
- // =====================================
+// =====================================
+// LOSTLINK - MY REPORTS
+// FULL MONGODB INTEGRATION
+// =====================================
 
 
 // =====================================
@@ -15,13 +15,12 @@ const currentStudent = JSON.parse(
 
 const reportsToken = sessionStorage.getItem("authToken");
 
-const REPORTS_API = "http://localhost:5000/api/reports";
+// Use deployed backend URL from config.js
+const REPORTS_API = `${API_BASE_URL}/api/reports`;
 
 if (!currentStudent || !reportsToken) {
-
     sessionStorage.setItem("loginRequired", "true");
     window.location.replace("login.html");
-
 }
 
 
@@ -56,7 +55,6 @@ const cancelEdit = document.getElementById("cancelEdit");
 // =====================================
 
 let studentReports = [];
-
 let selectedReportId = null;
 
 
@@ -128,19 +126,27 @@ async function reportAPI(url, options = {}) {
 
 function updateReportStatistics() {
 
-    totalReports.textContent = studentReports.length;
+    if (totalReports) {
+        totalReports.textContent = studentReports.length;
+    }
 
-    lostReports.textContent = studentReports.filter(
-        report => report.itemType === "Lost"
-    ).length;
+    if (lostReports) {
+        lostReports.textContent = studentReports.filter(
+            report => report.itemType === "Lost"
+        ).length;
+    }
 
-    foundReports.textContent = studentReports.filter(
-        report => report.itemType === "Found"
-    ).length;
+    if (foundReports) {
+        foundReports.textContent = studentReports.filter(
+            report => report.itemType === "Found"
+        ).length;
+    }
 
-    resolvedReports.textContent = studentReports.filter(
-        report => report.status === "Resolved"
-    ).length;
+    if (resolvedReports) {
+        resolvedReports.textContent = studentReports.filter(
+            report => report.status === "Resolved"
+        ).length;
+    }
 
 }
 
@@ -180,8 +186,7 @@ function displayMyReports() {
     myReportsGrid.innerHTML = sortedReports.map(function(report) {
 
         const reportId = escapeReportHTML(report._id);
-
-        const reportType = report.itemType.toLowerCase();
+        const reportType = String(report.itemType || "").toLowerCase();
 
         const statusClass =
             report.status === "Resolved"
@@ -214,7 +219,7 @@ function displayMyReports() {
 
                 <div class="my-report-content">
 
-                    <span class="report-type ${reportType}">
+                    <span class="report-type ${escapeReportHTML(reportType)}">
                         ${escapeReportHTML(report.itemType)}
                     </span>
 
@@ -276,6 +281,8 @@ function displayMyReports() {
 
 async function fetchMyReports() {
 
+    if (!myReportsGrid) return;
+
     myReportsGrid.innerHTML = `
         <div class="reports-loading">
             Loading your reports...
@@ -291,7 +298,6 @@ async function fetchMyReports() {
         studentReports = data.reports || [];
 
         updateReportStatistics();
-
         displayMyReports();
 
     } catch (error) {
@@ -326,8 +332,9 @@ async function fetchMyReports() {
 
 function deleteReport(reportId) {
 
-    selectedReportId = reportId;
+    if (!deleteModal) return;
 
+    selectedReportId = reportId;
     deleteModal.classList.add("active");
 
 }
@@ -335,23 +342,26 @@ function deleteReport(reportId) {
 
 function closeDeleteConfirmation() {
 
-    deleteModal.classList.remove("active");
+    if (deleteModal) {
+        deleteModal.classList.remove("active");
+    }
 
     selectedReportId = null;
 
-    confirmDelete.disabled = false;
-
-    confirmDelete.textContent = "Yes, Delete";
+    if (confirmDelete) {
+        confirmDelete.disabled = false;
+        confirmDelete.textContent = "Yes, Delete";
+    }
 
 }
 
 
-cancelDelete.addEventListener(
+cancelDelete?.addEventListener(
     "click",
     closeDeleteConfirmation
 );
 
-closeDeleteModal.addEventListener(
+closeDeleteModal?.addEventListener(
     "click",
     closeDeleteConfirmation
 );
@@ -361,7 +371,7 @@ closeDeleteModal.addEventListener(
 // 10. DELETE REPORT FROM MONGODB
 // =====================================
 
-confirmDelete.addEventListener("click", async function() {
+confirmDelete?.addEventListener("click", async function() {
 
     if (!selectedReportId) return;
 
@@ -415,7 +425,7 @@ function viewReport(reportId) {
         item => String(item._id) === String(reportId)
     );
 
-    if (!report) return;
+    if (!report || !viewReportContent || !viewModal) return;
 
     const imageHTML = report.image
 
@@ -507,18 +517,18 @@ function viewReport(reportId) {
 
 function closeViewDetails() {
 
-    viewModal.classList.remove("active");
+    viewModal?.classList.remove("active");
 
 }
 
 
-closeViewModal.addEventListener(
+closeViewModal?.addEventListener(
     "click",
     closeViewDetails
 );
 
 
-viewModal.addEventListener("click", function(event) {
+viewModal?.addEventListener("click", function(event) {
 
     if (event.target === viewModal) {
         closeViewDetails();
@@ -537,7 +547,7 @@ function editReport(reportId) {
         item => String(item._id) === String(reportId)
     );
 
-    if (!report) return;
+    if (!report || !editModal) return;
 
     document.getElementById("editReportId").value =
         report._id;
@@ -576,19 +586,18 @@ function editReport(reportId) {
 
 function closeEditConfirmation() {
 
-    editModal.classList.remove("active");
-
-    editReportForm.reset();
+    editModal?.classList.remove("active");
+    editReportForm?.reset();
 
 }
 
 
-closeEditModal.addEventListener(
+closeEditModal?.addEventListener(
     "click",
     closeEditConfirmation
 );
 
-cancelEdit.addEventListener(
+cancelEdit?.addEventListener(
     "click",
     closeEditConfirmation
 );
@@ -598,7 +607,7 @@ cancelEdit.addEventListener(
 // 14. SAVE EDITED REPORT TO MONGODB
 // =====================================
 
-editReportForm.addEventListener("submit", async function(event) {
+editReportForm?.addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
@@ -638,10 +647,11 @@ editReportForm.addEventListener("submit", async function(event) {
         "editItemImage"
     );
 
-    const imageFile = imageInput.files[0];
+    const imageFile = imageInput?.files?.[0];
 
 
     // IMAGE SIZE VALIDATION
+
     if (imageFile && imageFile.size > 2 * 1024 * 1024) {
 
         showAppNotification(
@@ -656,6 +666,7 @@ editReportForm.addEventListener("submit", async function(event) {
 
 
     // IMAGE TYPE VALIDATION
+
     if (
         imageFile &&
         !["image/jpeg", "image/png"].includes(imageFile.type)
@@ -673,17 +684,18 @@ editReportForm.addEventListener("submit", async function(event) {
 
 
     // FUTURE DATE VALIDATION
+
     const today = new Date();
 
     const localToday = new Date(
         today.getTime() - today.getTimezoneOffset() * 60000
     ).toISOString().split("T")[0];
 
-    if (itemDate > localToday) {
+    if (!itemDate || itemDate > localToday) {
 
         showAppNotification(
             "Invalid Date",
-            "Future dates are not allowed.",
+            "Please select a valid date. Future dates are not allowed.",
             "⚠️"
         );
 
@@ -694,11 +706,14 @@ editReportForm.addEventListener("submit", async function(event) {
 
     const saveButton = document.getElementById("saveEdit");
 
+    if (!saveButton) return;
+
     saveButton.disabled = true;
     saveButton.textContent = "Saving...";
 
 
     // SEND UPDATED REPORT TO BACKEND
+
     async function saveReport(imageData) {
 
         const updatedData = {
@@ -714,6 +729,7 @@ editReportForm.addEventListener("submit", async function(event) {
         };
 
         // Send image only if user selected a new one
+
         if (imageData !== undefined) {
             updatedData.image = imageData;
         }
@@ -759,14 +775,13 @@ editReportForm.addEventListener("submit", async function(event) {
 
 
     // READ NEW IMAGE OR KEEP EXISTING IMAGE
+
     if (imageFile) {
 
         const reader = new FileReader();
 
         reader.onload = function() {
-
             saveReport(reader.result);
-
         };
 
         reader.onerror = function() {
@@ -787,6 +802,7 @@ editReportForm.addEventListener("submit", async function(event) {
     } else {
 
         // No image field sent, so backend keeps the old image
+
         saveReport(undefined);
 
     }
@@ -798,9 +814,10 @@ editReportForm.addEventListener("submit", async function(event) {
 // 15. HANDLE REPORT CARD BUTTONS
 // =====================================
 
-myReportsGrid.addEventListener("click", function(event) {
+myReportsGrid?.addEventListener("click", function(event) {
 
     // RETRY REPORTS
+
     if (event.target.closest("#retryReportsButton")) {
 
         fetchMyReports();
@@ -810,6 +827,7 @@ myReportsGrid.addEventListener("click", function(event) {
 
 
     // VIEW REPORT
+
     const viewButton = event.target.closest(
         "[data-view-report]"
     );
@@ -823,6 +841,7 @@ myReportsGrid.addEventListener("click", function(event) {
 
 
     // EDIT REPORT
+
     const editButton = event.target.closest(
         "[data-edit-report]"
     );
@@ -836,6 +855,7 @@ myReportsGrid.addEventListener("click", function(event) {
 
 
     // DELETE REPORT
+
     const deleteButton = event.target.closest(
         "[data-delete-report]"
     );
@@ -855,7 +875,5 @@ myReportsGrid.addEventListener("click", function(event) {
 // =====================================
 
 if (currentStudent && reportsToken) {
-
     fetchMyReports();
-
 }

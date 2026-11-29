@@ -3,10 +3,14 @@
 // LOSTLINK - BACKEND REPORT SYSTEM
 // =====================================
 
-// 1. Get Report Form
+
+// 1. GET REPORT FORM
+
 const reportForm = document.getElementById("reportForm");
 
-// 2. Get Logged-in Student
+
+// 2. GET LOGGED-IN STUDENT
+
 function getCurrentStudent() {
 
     try {
@@ -25,18 +29,24 @@ function getCurrentStudent() {
 }
 
 
-// 3. Auto-fill Student Details
+// 3. AUTO-FILL STUDENT DETAILS
+
 function fillStudentDetails() {
 
     const currentStudent = getCurrentStudent();
 
     if (currentStudent) {
 
-        document.getElementById("studentName").value =
-            currentStudent.fullName || "";
+        const studentName = document.getElementById("studentName");
+        const email = document.getElementById("email");
 
-        document.getElementById("email").value =
-            currentStudent.email || "";
+        if (studentName) {
+            studentName.value = currentStudent.fullName || "";
+        }
+
+        if (email) {
+            email.value = currentStudent.email || "";
+        }
 
     }
 
@@ -46,7 +56,7 @@ fillStudentDetails();
 
 
 // =====================================
-// IMAGE PREVIEW FUNCTIONALITY
+// 4. IMAGE PREVIEW ELEMENTS
 // =====================================
 
 const itemImageInput = document.getElementById("itemImage");
@@ -55,66 +65,121 @@ const imagePreviewContainer = document.getElementById("imagePreviewContainer");
 const imageName = document.getElementById("imageName");
 const removeImageButton = document.getElementById("removeImage");
 
-
-// Select Image
-itemImageInput.addEventListener("change", function() {
-
-    const selectedFile = itemImageInput.files[0];
-
-    if (!selectedFile) {
-        return;
-    }
-
-    // Check image type
-    if (!selectedFile.type.startsWith("image/")) {
-
-        showAppNotification(
-            "Invalid File",
-            "Please select a valid image.",
-            "⚠️"
-        );
-
-        itemImageInput.value = "";
-        return;
-    }
-
-    // Check image size (maximum 2 MB)
-    if (selectedFile.size > 2 * 1024 * 1024) {
-
-        showAppNotification(
-            "Image Too Large",
-            "Please select an image smaller than 2 MB.",
-            "⚠️"
-        );
-
-        itemImageInput.value = "";
-        return;
-    }
-
-    // Create temporary image URL
-    const imageURL = URL.createObjectURL(selectedFile);
-
-    // Show image preview
-    previewImage.src = imageURL;
-    imageName.textContent = selectedFile.name;
-    imagePreviewContainer.style.display = "block";
-
-});
-
-
-// Remove Selected Image
-removeImageButton.addEventListener("click", function() {
-
-    itemImageInput.value = "";
-    previewImage.src = "";
-    imageName.textContent = "";
-    imagePreviewContainer.style.display = "none";
-
-});
+let previewImageURL = null;
 
 
 // =====================================
-// CONVERT IMAGE TO BASE64
+// 5. IMAGE PREVIEW FUNCTIONALITY
+// =====================================
+
+// SELECT IMAGE
+
+if (itemImageInput) {
+
+    itemImageInput.addEventListener("change", function() {
+
+        const selectedFile = itemImageInput.files[0];
+
+        if (!selectedFile) return;
+
+
+        // Check image type
+
+        if (!selectedFile.type.startsWith("image/")) {
+
+            showAppNotification(
+                "Invalid File",
+                "Please select a valid image.",
+                "⚠️"
+            );
+
+            itemImageInput.value = "";
+            return;
+
+        }
+
+
+        // Check image size (maximum 2 MB)
+
+        if (selectedFile.size > 2 * 1024 * 1024) {
+
+            showAppNotification(
+                "Image Too Large",
+                "Please select an image smaller than 2 MB.",
+                "⚠️"
+            );
+
+            itemImageInput.value = "";
+            return;
+
+        }
+
+
+        // Remove previous preview URL
+
+        if (previewImageURL) {
+            URL.revokeObjectURL(previewImageURL);
+        }
+
+
+        // Create temporary image URL
+
+        previewImageURL = URL.createObjectURL(selectedFile);
+
+
+        // Show image preview
+
+        if (previewImage) {
+            previewImage.src = previewImageURL;
+        }
+
+        if (imageName) {
+            imageName.textContent = selectedFile.name;
+        }
+
+        if (imagePreviewContainer) {
+            imagePreviewContainer.style.display = "block";
+        }
+
+    });
+
+}
+
+
+// REMOVE SELECTED IMAGE
+
+if (removeImageButton) {
+
+    removeImageButton.addEventListener("click", function() {
+
+        if (itemImageInput) {
+            itemImageInput.value = "";
+        }
+
+        if (previewImageURL) {
+            URL.revokeObjectURL(previewImageURL);
+            previewImageURL = null;
+        }
+
+        if (previewImage) {
+            previewImage.src = "";
+        }
+
+        if (imageName) {
+            imageName.textContent = "";
+        }
+
+        if (imagePreviewContainer) {
+            imagePreviewContainer.style.display = "none";
+        }
+
+    });
+
+}
+
+
+// =====================================
+// 6. CONVERT IMAGE TO BASE64
 // =====================================
 
 function convertImageToBase64(file) {
@@ -139,7 +204,7 @@ function convertImageToBase64(file) {
 
 
 // =====================================
-// REPORT FORM VALIDATION
+// 7. REPORT FORM VALIDATION
 // AND BACKEND SUBMISSION
 // =====================================
 
@@ -149,7 +214,9 @@ if (reportForm) {
 
         event.preventDefault();
 
-        // 1. Get Form Values
+
+        // 1. GET FORM VALUES
+
         const itemNameValue =
             document.getElementById("itemName").value.trim();
 
@@ -163,7 +230,8 @@ if (reportForm) {
             document.getElementById("itemDate").value;
 
 
-        // 2. Validate Item Name
+        // 2. VALIDATE ITEM NAME
+
         if (itemNameValue.length < 3) {
 
             showAppNotification(
@@ -173,10 +241,12 @@ if (reportForm) {
             );
 
             return;
+
         }
 
 
-        // 3. Validate Description
+        // 3. VALIDATE DESCRIPTION
+
         if (descriptionValue.length < 10) {
 
             showAppNotification(
@@ -186,10 +256,12 @@ if (reportForm) {
             );
 
             return;
+
         }
 
 
-        // 4. Validate Phone Number
+        // 4. VALIDATE PHONE NUMBER
+
         if (!/^[0-9]{10}$/.test(phoneValue)) {
 
             showAppNotification(
@@ -199,10 +271,24 @@ if (reportForm) {
             );
 
             return;
+
         }
 
 
-        // 5. Validate Date
+        // 5. VALIDATE DATE
+
+        if (!dateValue) {
+
+            showAppNotification(
+                "Select Date",
+                "Please select the item date.",
+                "⚠️"
+            );
+
+            return;
+
+        }
+
         if (dateValue > new Date().toISOString().split("T")[0]) {
 
             showAppNotification(
@@ -212,10 +298,12 @@ if (reportForm) {
             );
 
             return;
+
         }
 
 
-        // 6. Get Selected Item Type
+        // 6. GET SELECTED ITEM TYPE
+
         const selectedType = document.querySelector(
             'input[name="itemType"]:checked'
         );
@@ -229,15 +317,16 @@ if (reportForm) {
             );
 
             return;
+
         }
 
 
-        // Convert lowercase values to Model enum format
         const itemType =
             selectedType.value === "lost" ? "Lost" : "Found";
 
 
-        // 7. Get Logged-in Student and JWT Token
+        // 7. GET LOGGED-IN STUDENT AND TOKEN
+
         const currentStudent = getCurrentStudent();
 
         const token = sessionStorage.getItem("authToken");
@@ -251,16 +340,24 @@ if (reportForm) {
             );
 
             return;
+
         }
 
 
-        // 8. Get Selected Image
-        const selectedFile = itemImageInput.files[0];
+        // 8. GET SELECTED IMAGE
 
-        // 9. Prepare Submit Button
+        const selectedFile = itemImageInput
+            ? itemImageInput.files[0]
+            : null;
+
+
+        // 9. PREPARE SUBMIT BUTTON
+
         const submitButton = reportForm.querySelector(
             'button[type="submit"]'
         );
+
+        if (!submitButton) return;
 
         const originalButtonText = submitButton.textContent;
 
@@ -270,7 +367,8 @@ if (reportForm) {
 
         try {
 
-            // 10. Convert Image to Base64
+            // 10. CONVERT IMAGE TO BASE64
+
             let imageData = null;
 
             if (selectedFile) {
@@ -280,7 +378,8 @@ if (reportForm) {
             }
 
 
-            // 11. Prepare Report Data
+            // 11. PREPARE REPORT DATA
+
             const reportData = {
 
                 itemType: itemType,
@@ -302,9 +401,10 @@ if (reportForm) {
             };
 
 
-            // 12. Send Data to Backend API
+            // 12. SEND DATA TO LIVE BACKEND
+
             const response = await fetch(
-                "http://localhost:5000/api/reports",
+                `${API_BASE_URL}/api/reports`,
                 {
                     method: "POST",
 
@@ -319,24 +419,24 @@ if (reportForm) {
             );
 
 
-            // 13. Read Backend Response
+            // 13. READ BACKEND RESPONSE
+
             const data = await response.json();
 
 
-            // 14. Handle API Errors
+            // 14. HANDLE API ERRORS
+
             if (!response.ok) {
 
-                showAppNotification(
-                    "Report Submission Failed",
-                    data.message || "Unable to submit your report.",
-                    "⚠️"
+                throw new Error(
+                    data.message || "Unable to submit your report."
                 );
 
-                return;
             }
 
 
-            // 15. Successful Submission
+            // 15. SUCCESS NOTIFICATION
+
             showAppNotification(
                 "Report Submitted!",
                 "Your item report has been saved successfully.",
@@ -344,14 +444,33 @@ if (reportForm) {
             );
 
 
-            // 16. Reset Form
+            // 16. RESET FORM
+
             reportForm.reset();
 
-            previewImage.src = "";
-            imageName.textContent = "";
-            imagePreviewContainer.style.display = "none";
 
-            // Restore Student Details
+            // Clear image preview
+
+            if (previewImageURL) {
+                URL.revokeObjectURL(previewImageURL);
+                previewImageURL = null;
+            }
+
+            if (previewImage) {
+                previewImage.src = "";
+            }
+
+            if (imageName) {
+                imageName.textContent = "";
+            }
+
+            if (imagePreviewContainer) {
+                imagePreviewContainer.style.display = "none";
+            }
+
+
+            // Restore student details
+
             fillStudentDetails();
 
         }
@@ -361,8 +480,8 @@ if (reportForm) {
             console.error("Report Submission Error:", error);
 
             showAppNotification(
-                "Connection Error",
-                "Unable to connect to LostLink server. Please try again.",
+                "Report Submission Failed",
+                error.message || "Unable to connect to LostLink server.",
                 "⚠️"
             );
 
@@ -370,7 +489,8 @@ if (reportForm) {
 
         finally {
 
-            // Restore Submit Button
+            // RESTORE SUBMIT BUTTON
+
             submitButton.disabled = false;
             submitButton.textContent = originalButtonText;
 

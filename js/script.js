@@ -3,18 +3,24 @@
 // LOSTLINK - BACKEND REGISTRATION SYSTEM
 // ========================================
 
-// 1. Get Registration Form
+// 1. GET REGISTRATION FORM
+
 const registerForm = document.getElementById("registerForm");
 
-// 2. Handle Registration Form Submission
+
+// 2. HANDLE REGISTRATION FORM SUBMISSION
+
 if (registerForm) {
 
-    registerForm.addEventListener("submit", async function (event) {
+    registerForm.addEventListener("submit", async function(event) {
 
-        // Prevent page reload
+        // PREVENT PAGE RELOAD
+
         event.preventDefault();
 
-        // 3. Collect Form Values
+
+        // 3. COLLECT FORM VALUES
+
         const fullName = document.getElementById("fullName").value.trim();
 
         const email = document.getElementById("studentEmail").value.trim().toLowerCase();
@@ -28,7 +34,8 @@ if (registerForm) {
         const confirmPassword = document.getElementById("confirmPassword").value;
 
 
-        // 4. Check Password Matching
+        // 4. CHECK PASSWORD MATCHING
+
         if (password !== confirmPassword) {
 
             showAppNotification(
@@ -38,36 +45,53 @@ if (registerForm) {
             );
 
             return;
+
         }
 
 
-        // 5. Send Registration Data to Backend
+        // 5. SEND REGISTRATION DATA TO BACKEND
+
+        const submitButton = registerForm.querySelector(
+            'button[type="submit"]'
+        );
+
         try {
 
-            const response = await fetch("http://localhost:5000/api/auth/register", {
-
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    fullName,
-                    email,
-                    college,
-                    studentId,
-                    password
-                })
-
-            });
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = "Creating Account...";
+            }
 
 
-            // 6. Get Backend Response
+            const response = await fetch(
+                `${API_BASE_URL}/api/auth/register`,
+                {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        fullName,
+                        email,
+                        college,
+                        studentId,
+                        password
+                    })
+
+                }
+            );
+
+
+            // 6. GET BACKEND RESPONSE
+
             const data = await response.json();
 
 
-            // 7. Handle Registration Errors
+            // 7. HANDLE REGISTRATION ERRORS
+
             if (!response.ok) {
 
                 showAppNotification(
@@ -77,10 +101,12 @@ if (registerForm) {
                 );
 
                 return;
+
             }
 
 
-            // 8. Registration Successful
+            // 8. REGISTRATION SUCCESSFUL
+
             registerForm.reset();
 
             showAppNotification(
@@ -97,9 +123,18 @@ if (registerForm) {
 
             showAppNotification(
                 "Connection Error",
-                "Unable to connect to LostLink server. Please make sure the backend is running.",
+                "Unable to connect to LostLink server. Please try again.",
                 "⚠️"
             );
+
+        }
+
+        finally {
+
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = "Create Account";
+            }
 
         }
 

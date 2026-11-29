@@ -1,13 +1,13 @@
 
-// =========================================
-// LOSTLINK - MY CLAIMS PAGE
-// FULL MONGODB INTEGRATION
-// =========================================
+ // =========================================
+ // LOSTLINK - MY CLAIMS PAGE
+ // FULL MONGODB INTEGRATION
+ // =========================================
 
 
-// =========================================
-// 1. AUTHENTICATION
-// =========================================
+ // =========================================
+ // 1. AUTHENTICATION
+ // =========================================
 
 const currentStudent = JSON.parse(
     sessionStorage.getItem("loggedInStudent") || "null"
@@ -15,7 +15,7 @@ const currentStudent = JSON.parse(
 
 const claimsToken = sessionStorage.getItem("authToken");
 
-const CLAIMS_API = "http://localhost:5000/api/claims";
+const CLAIMS_API = `${API_BASE_URL}/api/claims`;
 
 const claimsGrid = document.getElementById("myClaimsGrid");
 
@@ -95,13 +95,19 @@ function updateMyClaimStats(claims) {
     ).length;
 
 
-    document.getElementById("myTotalClaims").textContent = total;
+    const totalElement = document.getElementById("myTotalClaims");
+    const pendingElement = document.getElementById("myPendingClaims");
+    const approvedElement = document.getElementById("myApprovedClaims");
+    const rejectedElement = document.getElementById("myRejectedClaims");
 
-    document.getElementById("myPendingClaims").textContent = pending;
 
-    document.getElementById("myApprovedClaims").textContent = approved;
+    if (totalElement) totalElement.textContent = total;
 
-    document.getElementById("myRejectedClaims").textContent = rejected;
+    if (pendingElement) pendingElement.textContent = pending;
+
+    if (approvedElement) approvedElement.textContent = approved;
+
+    if (rejectedElement) rejectedElement.textContent = rejected;
 
 }
 
@@ -111,6 +117,8 @@ function updateMyClaimStats(claims) {
 // =========================================
 
 function displayMyClaims(claims) {
+
+    if (!claimsGrid) return;
 
     updateMyClaimStats(claims);
 
@@ -138,6 +146,7 @@ function displayMyClaims(claims) {
 
 
     // Latest claims first
+
     const sortedClaims = [...claims].sort(
         (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
     );
@@ -211,7 +220,7 @@ function displayMyClaims(claims) {
 
 
                     ${
-                        claim.status === "Rejected" && claim.rejectionReason
+                        status === "Rejected" && claim.rejectionReason
 
                         ? `
                             <div class="my-claim-explanation">
@@ -255,6 +264,8 @@ function displayMyClaims(claims) {
 // =========================================
 
 async function fetchMyClaims() {
+
+    if (!claimsGrid) return;
 
     claimsGrid.innerHTML = `
         <div class="my-claims-empty">
@@ -333,7 +344,7 @@ async function fetchMyClaims() {
 // 7. RETRY BUTTON
 // =========================================
 
-claimsGrid.addEventListener("click", function(event) {
+claimsGrid?.addEventListener("click", function(event) {
 
     const retryButton = event.target.closest("#retryMyClaims");
 

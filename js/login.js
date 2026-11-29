@@ -4,6 +4,7 @@
 ========================================= */
 
 // 1. GET LOGIN FORM
+
 const loginForm = document.getElementById("loginForm");
 
 
@@ -32,11 +33,10 @@ if (sessionStorage.getItem("loginRequired") === "true") {
 
 if (loginForm) {
 
-    loginForm.addEventListener("submit", async function (event) {
+    loginForm.addEventListener("submit", async function(event) {
 
         event.preventDefault();
 
-        // Get email and password
         const email = document.getElementById("loginEmail")
             .value.trim().toLowerCase();
 
@@ -44,9 +44,10 @@ if (loginForm) {
 
         try {
 
-            // Send login request to backend
+            // Send login request to live backend
+
             const response = await fetch(
-                "http://localhost:5000/api/auth/login",
+                `${API_BASE_URL}/api/auth/login`,
                 {
                     method: "POST",
 
@@ -61,10 +62,10 @@ if (loginForm) {
                 }
             );
 
-            // Get backend response
             const data = await response.json();
 
             // Check login failure
+
             if (!response.ok) {
 
                 showAppNotification(
@@ -77,9 +78,11 @@ if (loginForm) {
             }
 
             // Save JWT token
+
             sessionStorage.setItem("authToken", data.token);
 
             // Save student information
+
             sessionStorage.setItem(
                 "loggedInStudent",
                 JSON.stringify({
@@ -93,22 +96,28 @@ if (loginForm) {
             );
 
             // Set login success flag
+
             sessionStorage.setItem("loginSuccess", "true");
 
-            // Redirect to Dashboard
             // Redirect according to user role
+
             if (data.student.role === "admin") {
+
                 window.location.replace("admin-dashboard.html");
+
             } else {
+
                 window.location.replace("dashboard.html");
+
             }
+
         } catch (error) {
 
             console.error("Login Error:", error);
 
             showAppNotification(
                 "Connection Error",
-                "Unable to connect to LostLink server. Please make sure the backend is running.",
+                "Unable to connect to LostLink server. Please try again.",
                 "⚠️"
             );
 
