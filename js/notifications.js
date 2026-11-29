@@ -259,3 +259,169 @@ function showConfirmationNotification(
 }
 
 
+/* =========================================
+   LOSTLINK - CLAIM DETAILS MODAL
+========================================= */
+
+function showClaimDetailsModal(claim) {
+
+    const oldModal = document.querySelector(".notification-overlay");
+    if (oldModal) oldModal.remove();
+
+    const overlay = document.createElement("div");
+    overlay.className = "notification-overlay";
+
+    overlay.innerHTML = `
+        <div class="notification-modal claim-details-modal">
+
+            <button class="notification-close" aria-label="Close">&times;</button>
+
+            <div class="notification-icon">📋</div>
+
+            <h2>Claim Details</h2>
+
+            <div class="claim-detail-content">
+
+                <div class="claim-detail-row">
+                    <span>Item Name</span>
+                    <strong class="detail-item"></strong>
+                </div>
+
+                <div class="claim-detail-row">
+                    <span>Claimant</span>
+                    <strong class="detail-name"></strong>
+                </div>
+
+                <div class="claim-detail-row">
+                    <span>Email</span>
+                    <strong class="detail-email"></strong>
+                </div>
+
+                <div class="claim-detail-row">
+                    <span>Phone</span>
+                    <strong class="detail-phone"></strong>
+                </div>
+
+                <div class="claim-explanation-box">
+                    <span>Ownership Explanation</span>
+                    <p class="detail-explanation"></p>
+                </div>
+
+            </div>
+
+            <div class="notification-actions">
+                <button class="notification-primary close-claim-details">
+                    Close
+                </button>
+            </div>
+
+        </div>
+    `;
+
+    overlay.querySelector(".detail-item").textContent = claim.itemName || "N/A";
+    overlay.querySelector(".detail-name").textContent = claim.claimantName || "N/A";
+    overlay.querySelector(".detail-email").textContent = claim.claimantEmail || "N/A";
+    overlay.querySelector(".detail-phone").textContent = claim.claimantPhone || "N/A";
+    overlay.querySelector(".detail-explanation").textContent =
+        claim.explanation || "No explanation provided.";
+
+    document.body.appendChild(overlay);
+
+    requestAnimationFrame(() => overlay.classList.add("show"));
+
+    function closeModal() {
+        overlay.remove();
+    }
+
+    overlay.querySelector(".notification-close").addEventListener("click", closeModal);
+    overlay.querySelector(".close-claim-details").addEventListener("click", closeModal);
+
+    overlay.addEventListener("click", event => {
+        if (event.target === overlay) closeModal();
+    });
+
+}
+
+
+/* =========================================
+   LOSTLINK - CLAIM REJECTION MODAL
+========================================= */
+
+function showClaimRejectionModal(onReject) {
+
+    const oldModal = document.querySelector(".notification-overlay");
+    if (oldModal) oldModal.remove();
+
+    const overlay = document.createElement("div");
+    overlay.className = "notification-overlay";
+
+    overlay.innerHTML = `
+        <div class="notification-modal claim-rejection-modal">
+
+            <button class="notification-close" aria-label="Close">&times;</button>
+
+            <div class="notification-icon">⚠️</div>
+
+            <h2>Reject Claim</h2>
+
+            <p>Please provide a reason for rejecting this claim.</p>
+
+            <textarea
+                class="claim-rejection-input"
+                placeholder="Enter rejection reason..."
+                rows="4"
+            ></textarea>
+
+            <div class="notification-actions">
+
+                <button class="notification-primary submit-rejection">
+                    Reject Claim
+                </button>
+
+                <button class="notification-secondary cancel-rejection">
+                    Cancel
+                </button>
+
+            </div>
+
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    requestAnimationFrame(() => overlay.classList.add("show"));
+
+    const textarea = overlay.querySelector(".claim-rejection-input");
+
+    function closeModal() {
+        overlay.remove();
+    }
+
+    overlay.querySelector(".notification-close").addEventListener("click", closeModal);
+    overlay.querySelector(".cancel-rejection").addEventListener("click", closeModal);
+
+    overlay.querySelector(".submit-rejection").addEventListener("click", function() {
+
+        const reason = textarea.value.trim();
+
+        if (!reason) {
+            textarea.focus();
+            textarea.classList.add("invalid");
+            return;
+        }
+
+        if (typeof onReject === "function") {
+            onReject(reason);
+        }
+
+        closeModal();
+
+    });
+
+    overlay.addEventListener("click", event => {
+        if (event.target === overlay) closeModal();
+    });
+
+}
+
+

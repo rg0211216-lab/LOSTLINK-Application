@@ -163,3 +163,114 @@
     }
 
 }
+
+
+/* =========================================
+   CLAIM DETAILS MODAL
+========================================= */
+
+.claim-details-modal {
+    max-width: 480px;
+    max-height: 85vh;
+    overflow-y: auto;
+}
+
+.claim-detail-content {
+    text-align: left;
+    margin: 20px 0;
+}
+
+.claim-detail-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 0;
+    border-bottom: 1px solid #343568;
+}
+
+.claim-detail-row span,
+.claim-explanation-box span {
+    color: #9B55FF;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.claim-detail-row strong {
+    color: #F8F9FF;
+    font-size: 13px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.claim-explanation-box {
+    margin-top: 16px;
+    padding: 15px;
+    background: #080D25;
+    border: 1px solid #343568;
+    border-radius: 12px;
+}
+
+.claim-explanation-box p {
+    color: #B5BFDC;
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: left;
+    margin: 10px 0 0;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   CLAIM REJECTION MODAL
+========================================= */
+
+.claim-rejection-modal {
+    max-width: 440px;
+}
+
+.claim-rejection-input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 110px;
+    resize: vertical;
+    padding: 13px;
+    margin: 5px 0 20px;
+
+    background: #080D25;
+    border: 1px solid #343568;
+    border-radius: 10px;
+
+    color: #F8F9FF;
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.claim-rejection-input:focus {
+    border-color: #9B55FF;
+}
+
+.claim-rejection-input.invalid {
+    border-color: #FF7777;
+}
+
+.claim-rejection-input::placeholder {
+    color: #7E89AA;
+}
+
+.claim-rejection-modal .notification-actions {
+    gap: 10px;
+}
+
+@media (max-width: 480px) {
+    .claim-details-modal,
+    .claim-rejection-modal {
+        max-width: 100%;
+    }
+
+    .claim-detail-row strong {
+        font-size: 12px;
+    }
+}
+

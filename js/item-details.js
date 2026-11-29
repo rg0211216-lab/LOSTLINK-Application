@@ -1,62 +1,97 @@
 
 // =========================================
 // LOSTLINK - ITEM DETAILS SYSTEM
+// MONGODB INTEGRATION
 // =========================================
-
 
 // 1. GET ITEM ID FROM URL
 const urlParams = new URLSearchParams(window.location.search);
-const itemId = Number(urlParams.get("id"));
+const itemId = urlParams.get("id");
+
+// 2. GET DETAILS CONTAINER
+const detailsContainer = document.querySelector(".details_container");
 
 
-// 2. GET ALL REPORTS FROM LOCAL STORAGE
-const allReports = JSON.parse(localStorage.getItem("reports") || "[]");
+// =========================================
+// 3. FETCH SINGLE REPORT FROM MONGODB
+// =========================================
 
+async function fetchItemDetails() {
+    try {
+        if (!itemId) {
+            throw new Error("Item ID is missing.");
+        }
 
-// 3. FIND THE SELECTED ITEM
-const selectedReport = allReports.find(report => report.id === itemId);
+        const response = await fetch(
+            `http://localhost:5000/api/reports/${encodeURIComponent(itemId)}`
+        );
 
+        const data = await response.json();
 
-if (!selectedReport) {
+        if (!response.ok) {
+            throw new Error(data.message || "Unable to load item details.");
+        }
 
-    document.querySelector(".details_container").innerHTML = `
-        <div class="explore_empty">
-            <h3>Item Not Found</h3>
-            <p>This item may have been deleted or does not exist.</p>
-            <a href="explore.html">Back to Explore</a>
-        </div>
-    `;
+        displayItemDetails(data.report);
 
+    } catch (error) {
+        console.error("Item Details Error:", error);
+
+        detailsContainer.innerHTML = `
+            <div class="explore_empty">
+                <h3>Item Not Found</h3>
+                <p>${escapeDetailsHTML(error.message)}</p>
+                <a href="explore.html">Back to Explore</a>
+            </div>
+        `;
+    }
 }
 
 
 // =========================================
-// 4. DISPLAY ITEM INFORMATION
+// 4. HTML SECURITY HELPER
 // =========================================
 
-if (selectedReport) {
+function escapeDetailsHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(character) {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
+
+        return entities[character];
+    });
+}
+
+
+// =========================================
+// 5. DISPLAY ITEM INFORMATION
+// =========================================
+
+function displayItemDetails(selectedReport) {
+    const itemType = String(selectedReport.itemType).toLowerCase();
 
     // ITEM IMAGE
     const detailsMainImage = document.getElementById("detailsMainImage");
 
     if (selectedReport.image) {
-
         detailsMainImage.innerHTML = `
-            <span class="details_status ${selectedReport.itemType}_status" id="detailsStatus">
-                ${selectedReport.itemType.toUpperCase()} ITEM
+            <span class="details_status ${itemType}_status" id="detailsStatus">
+                ${escapeDetailsHTML(itemType.toUpperCase())} ITEM
             </span>
 
-            <img src="${selectedReport.image}"
-                 alt="${selectedReport.itemName}"
-                 style="width:100%; height:100%; object-fit:cover; border-radius:15px;">
+            <img
+                src="${escapeDetailsHTML(selectedReport.image)}"
+                alt="${escapeDetailsHTML(selectedReport.itemName)}"
+                style="width:100%; height:100%; object-fit:cover; border-radius:15px;"
+            >
         `;
-
     } else {
-
         document.getElementById("detailsEmoji").textContent = "📦";
-
     }
-
 
     // ITEM INFORMATION
     document.getElementById("detailsCategory").textContent =
@@ -78,11 +113,11 @@ if (selectedReport) {
         selectedReport.category;
 
     document.getElementById("detailsReportId").textContent =
-        "LL-" + selectedReport.id;
+        "LL-" + selectedReport._id;
 
 
     // =========================================
-    // 5. STUDENT CONTACT INFORMATION
+    // 6. STUDENT CONTACT INFORMATION
     // =========================================
 
     document.getElementById("detailsStudentName").textContent =
@@ -97,24 +132,19 @@ if (selectedReport) {
     document.getElementById("detailsPhone").textContent =
         "📞 " + (selectedReport.phone || "Not provided");
 
-
     // CONTACT BUTTON
     const contactButton = document.getElementById("contactButton");
 
     if (selectedReport.email) {
-
         contactButton.href =
             "mailto:" + encodeURIComponent(selectedReport.email);
-
     } else {
-
         contactButton.style.display = "none";
-
     }
 
 
     // =========================================
-    // 6. CLAIM ITEM SYSTEM
+    // 7. CLAIM ITEM SYSTEM
     // =========================================
 
     const claimSection = document.getElementById("claimSection");
@@ -128,68 +158,45 @@ if (selectedReport) {
 
 
     // SHOW CLAIM SECTION ONLY FOR FOUND ITEMS
-    if (selectedReport.itemType === "found") {
-
+    if (itemType === "found") {
         claimSection.style.display = "block";
-
+    } else {
+        claimSection.style.display = "none";
+        return;
     }
 
 
     // GET LOGGED-IN STUDENT
     function getLoggedInStudent() {
-
-        return JSON.parse(
-            sessionStorage.getItem("loggedInStudent") || "null"
-        );
-
-    }
-
-
-    // GET CLAIM REQUESTS
-    function getClaimRequests() {
-
-        return JSON.parse(
-            localStorage.getItem("claimRequests") || "[]"
-        );
-
-    }
-
-
-    // CHECK EXISTING PENDING CLAIM
-    function hasPendingClaim(email) {
-
-        const claimRequests = getClaimRequests();
-
-        return claimRequests.some(request =>
-            request.itemId === selectedReport.id &&
-            request.claimantEmail === email &&
-            request.status === "Pending"
-        );
-
+        try {
+            return JSON.parse(
+                sessionStorage.getItem("loggedInStudent") || "null"
+            );
+        } catch (error) {
+            return null;
+        }
     }
 
 
     // OPEN CLAIM MODAL
-    claimItemButton.addEventListener("click", function () {
+   
+    // OPEN CLAIM MODAL WITH BACKEND DUPLICATE CHECK
+    claimItemButton.addEventListener("click", async function() {
 
         const currentStudent = getLoggedInStudent();
-
+        const authToken = sessionStorage.getItem("authToken");
 
         // CHECK LOGIN
-        if (!currentStudent) {
-
+        if (!currentStudent || !authToken) {
             showLoginRequired();
             return;
-
         }
-
 
         // PREVENT CLAIMING OWN ITEM
         if (
             currentStudent.email.toLowerCase() ===
             selectedReport.email.toLowerCase()
         ) {
-
             showAppNotification(
                 "Cannot Claim Your Own Item",
                 "You cannot submit a claim request for an item reported by you.",
@@ -197,82 +204,106 @@ if (selectedReport) {
             );
 
             return;
-
         }
 
+        // TEMPORARILY DISABLE BUTTON
+        claimItemButton.disabled = true;
 
-        // PREVENT DUPLICATE PENDING CLAIM
-        if (hasPendingClaim(currentStudent.email)) {
+        try {
 
-            showAppNotification(
-                "Claim Already Submitted",
-                "You already have a pending claim request for this item.",
-                "⏳"
+            // CHECK PENDING CLAIM FROM BACKEND
+            const response = await fetch(
+                `http://localhost:5000/api/claims/check/${encodeURIComponent(selectedReport._id)}`,
+                {
+                    method: "GET",
+                    headers: {
+                        "Authorization": `Bearer ${authToken}`
+                    }
+                }
             );
 
-            return;
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Unable to check claim status."
+                );
+            }
+
+            // PREVENT DUPLICATE CLAIM
+            if (data.hasPendingClaim) {
+
+                showAppNotification(
+                    "Claim Already Submitted",
+                    "You already have a pending claim for this item.",
+                    "⏳"
+                );
+
+                return;
+            }
+
+            // AUTO-FILL STUDENT INFORMATION
+            document.getElementById("claimStudentName").value =
+                currentStudent.fullName || "";
+
+            document.getElementById("claimStudentEmail").value =
+                currentStudent.email || "";
+
+            // OPEN CLAIM MODAL
+            claimModal.classList.add("active");
+
+        } catch (error) {
+
+            console.error("Claim Check Error:", error);
+
+            showAppNotification(
+                "Unable to Check Claim",
+                error.message || "Please try again.",
+                "⚠️"
+            );
+
+        } finally {
+
+            claimItemButton.disabled = false;
 
         }
-
-
-        // AUTO-FILL STUDENT INFORMATION
-        document.getElementById("claimStudentName").value =
-            currentStudent.fullName || "";
-
-        document.getElementById("claimStudentEmail").value =
-            currentStudent.email || "";
-
-
-        // OPEN MODAL
-        claimModal.classList.add("active");
 
     });
 
 
-    // CLOSE CLAIM MODAL FUNCTION
+
+    // CLOSE CLAIM MODAL
     function closeClaimRequestModal() {
-
         claimModal.classList.remove("active");
-
     }
 
-
     closeClaimModal.addEventListener("click", closeClaimRequestModal);
-
     cancelClaim.addEventListener("click", closeClaimRequestModal);
 
 
     // CLOSE MODAL WHEN CLICKING OUTSIDE
-    claimModal.addEventListener("click", function (event) {
-
+    claimModal.addEventListener("click", function(event) {
         if (event.target === claimModal) {
-
             closeClaimRequestModal();
-
         }
-
     });
 
 
     // =========================================
-    // 7. SUBMIT CLAIM REQUEST
+    // 8. SUBMIT CLAIM REQUEST TO BACKEND
     // =========================================
 
-    claimForm.addEventListener("submit", function (event) {
-
+    claimForm.addEventListener("submit", async function(event) {
         event.preventDefault();
 
-
         const currentStudent = getLoggedInStudent();
+        const authToken = sessionStorage.getItem("authToken");
 
-        if (!currentStudent) {
-
+        if (!currentStudent || !authToken) {
             closeClaimRequestModal();
             showLoginRequired();
             return;
-
         }
-
 
         // GET FORM VALUES
         const phone = document.getElementById("claimStudentPhone").value.trim();
@@ -282,7 +313,6 @@ if (selectedReport) {
 
         // PHONE VALIDATION
         if (!/^[0-9]{10}$/.test(phone)) {
-
             showAppNotification(
                 "Invalid Phone Number",
                 "Please enter a valid 10-digit phone number.",
@@ -290,13 +320,11 @@ if (selectedReport) {
             );
 
             return;
-
         }
 
 
         // EXPLANATION VALIDATION
         if (explanation.length < 20) {
-
             showAppNotification(
                 "More Details Required",
                 "Please explain why this item belongs to you in at least 20 characters.",
@@ -304,7 +332,6 @@ if (selectedReport) {
             );
 
             return;
-
         }
 
 
@@ -313,7 +340,6 @@ if (selectedReport) {
             currentStudent.email.toLowerCase() ===
             selectedReport.email.toLowerCase()
         ) {
-
             showAppNotification(
                 "Invalid Claim",
                 "You cannot claim your own reported item.",
@@ -322,60 +348,38 @@ if (selectedReport) {
 
             closeClaimRequestModal();
             return;
-
         }
 
 
-        // CHECK DUPLICATE PENDING CLAIM AGAIN
-        if (hasPendingClaim(currentStudent.email)) {
+        // SUBMIT CLAIM TO MONGODB BACKEND
+        const submitButton = claimForm.querySelector('button[type="submit"]');
 
-            showAppNotification(
-                "Claim Already Submitted",
-                "You already have a pending claim request for this item.",
-                "⏳"
-            );
-
-            closeClaimRequestModal();
-            return;
-
-        }
-
-
-        // CREATE CLAIM REQUEST
-        const claimData = {
-
-            id: Date.now(),
-
-            itemId: selectedReport.id,
-            itemName: selectedReport.itemName,
-
-            reporterName: selectedReport.studentName,
-            reporterEmail: selectedReport.email,
-
-            claimantName: currentStudent.fullName,
-            claimantEmail: currentStudent.email,
-            claimantPhone: phone,
-
-            explanation: explanation,
-
-            status: "Pending",
-
-            createdAt: new Date().toISOString()
-
-        };
-
-
-        // SAVE CLAIM REQUEST
         try {
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = "Submitting...";
+            }
 
-            const claimRequests = getClaimRequests();
+            const response = await fetch("http://localhost:5000/api/claims", {
+                method: "POST",
 
-            claimRequests.push(claimData);
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${authToken}`
+                },
 
-            localStorage.setItem(
-                "claimRequests",
-                JSON.stringify(claimRequests)
-            );
+                body: JSON.stringify({
+                    reportId: selectedReport._id,
+                    phone: phone,
+                    explanation: explanation
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Unable to submit claim request.");
+            }
 
 
             // RESET AND CLOSE FORM
@@ -391,15 +395,26 @@ if (selectedReport) {
             );
 
         } catch (error) {
+            console.error("Claim Submission Error:", error);
 
             showAppNotification(
                 "Unable to Submit Claim",
-                "Your claim could not be saved. Browser storage may be full. Please try again.",
+                error.message || "Your claim could not be submitted. Please try again.",
                 "⚠️"
             );
 
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = "Submit Claim";
+            }
         }
-
     });
-
 }
+
+
+// =========================================
+// 9. INITIALIZE ITEM DETAILS PAGE
+// =========================================
+
+fetchItemDetails();

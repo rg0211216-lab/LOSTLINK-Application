@@ -1,6 +1,7 @@
 
 // ==================================
 // LOSTLINK - DASHBOARD SYSTEM
+// FULL MONGODB INTEGRATION
 // ==================================
 
 
@@ -12,10 +13,11 @@ const dashboardStudent = JSON.parse(
     sessionStorage.getItem("loggedInStudent") || "null"
 );
 
-if (!dashboardStudent) {
+const dashboardToken = sessionStorage.getItem("authToken");
+
+if (!dashboardStudent || !dashboardToken) {
 
     sessionStorage.setItem("loginRequired", "true");
-
     window.location.replace("login.html");
 
 }
@@ -39,84 +41,31 @@ if (sessionStorage.getItem("loginSuccess") === "true") {
 
 
 // ==================================
-// 3. GET STUDENT REPORTS
+// 3. HTML SECURITY HELPER
 // ==================================
 
-const dashboardAllReports = JSON.parse(
-    localStorage.getItem("reports") || "[]"
-);
+function escapeDashboardHTML(value) {
 
-const dashboardStudentReports = dashboardAllReports.filter(
-    report => report.email === dashboardStudent?.email
-);
+    return String(value ?? "").replace(/[&<>"']/g, function(character) {
 
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        };
 
-// ==================================
-// 4. DASHBOARD - RECENT REPORTS
-// ==================================
+        return entities[character];
 
-const recentReportsTable = document.getElementById(
-    "dashboardRecentReports"
-);
-
-function displayDashboardRecentReports() {
-
-    if (!recentReportsTable) return;
-
-    const latestReports = [...dashboardStudentReports]
-        .sort((a, b) => b.id - a.id)
-        .slice(0, 3);
-
-    if (latestReports.length === 0) {
-
-        recentReportsTable.innerHTML = `
-            <tr>
-                <td colspan="5">No reports submitted yet.</td>
-            </tr>
-        `;
-
-        return;
-
-    }
-
-    recentReportsTable.innerHTML = latestReports.map(report => {
-
-        const reportTypeClass =
-            report.itemType === "lost" ? "type-lost" : "type-found";
-
-        const statusClass =
-            report.status === "Resolved"
-                ? "status-resolved"
-                : "status-pending";
-
-        return `
-            <tr>
-                <td>${report.itemName}</td>
-                <td>${report.category}</td>
-                <td>
-                    <span class="${reportTypeClass}">
-                        ${report.itemType}
-                    </span>
-                </td>
-                <td>${report.itemDate}</td>
-                <td>
-                    <span class="${statusClass}">
-                        ${report.status}
-                    </span>
-                </td>
-            </tr>
-        `;
-
-    }).join("");
+    });
 
 }
 
-displayDashboardRecentReports();
 
-
-// =====================================
-// 5. DYNAMIC DASHBOARD INFORMATION
-// =====================================
+// ==================================
+// 4. DYNAMIC DASHBOARD INFORMATION
+// ==================================
 
 if (dashboardStudent) {
 
@@ -138,78 +87,196 @@ if (dashboardStudent) {
 }
 
 
-// =====================================
-// 6. DYNAMIC DASHBOARD STATISTICS
-// =====================================
+// ==================================
+// 5. DASHBOARD REPORT ELEMENTS
+// ==================================
 
-const totalDashboardReports = dashboardStudentReports.length;
+const recentReportsTable = document.getElementById(
+    "dashboardRecentReports"
+);
 
-const totalLostItems = dashboardStudentReports.filter(
-    report => report.itemType === "lost"
-).length;
-
-const totalFoundItems = dashboardStudentReports.filter(
-    report => report.itemType === "found"
-).length;
-
-const totalResolvedItems = dashboardStudentReports.filter(
-    report => report.status === "Resolved"
-).length;
+let dashboardStudentReports = [];
 
 
-document.getElementById("totalReports").textContent =
-    totalDashboardReports;
+// ==================================
+// 6. UPDATE REPORT STATISTICS
+// ==================================
 
-document.getElementById("lostReports").textContent =
-    totalLostItems;
+function updateReportStatistics(reports) {
 
-document.getElementById("foundReports").textContent =
-    totalFoundItems;
+    const totalReports = reports.length;
 
-document.getElementById("resolvedReports").textContent =
-    totalResolvedItems;
+    const lostReports = reports.filter(
+        report => report.itemType === "Lost"
+    ).length;
 
+    const foundReports = reports.filter(
+        report => report.itemType === "Found"
+    ).length;
 
-// =====================================
-// 7. CLAIM REQUEST SYSTEM
-// =====================================
-
-
-// GET CLAIM REQUESTS FROM LOCAL STORAGE
-
-function getDashboardClaimRequests() {
-
-    return JSON.parse(
-        localStorage.getItem("claimRequests") || "[]"
-    );
-
-}
+    const resolvedReports = reports.filter(
+        report => report.status === "Resolved"
+    ).length;
 
 
-// HTML TEXT SAFETY
+    document.getElementById("totalReports").textContent =
+        totalReports;
 
-function escapeClaimHTML(value) {
+    document.getElementById("lostReports").textContent =
+        lostReports;
 
-    return String(value ?? "").replace(/[&<>"']/g, function (character) {
+    document.getElementById("foundReports").textContent =
+        foundReports;
 
-        const entities = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        };
-
-        return entities[character];
-
-    });
+    document.getElementById("resolvedReports").textContent =
+        resolvedReports;
 
 }
 
 
-// =====================================
-// 8. DISPLAY CLAIM REQUEST STATISTICS
-// =====================================
+// ==================================
+// 7. DISPLAY RECENT REPORTS
+// ==================================
+
+function displayDashboardRecentReports() {
+
+    if (!recentReportsTable) return;
+
+    const latestReports = [...dashboardStudentReports]
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .slice(0, 3);
+
+    if (latestReports.length === 0) {
+
+        recentReportsTable.innerHTML = `
+            <tr>
+                <td colspan="5">No reports submitted yet.</td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    recentReportsTable.innerHTML = latestReports.map(report => {
+
+        const reportTypeClass =
+            String(report.itemType).toLowerCase() === "lost"
+                ? "type-lost"
+                : "type-found";
+
+        const statusClass =
+            report.status === "Resolved"
+                ? "status-resolved"
+                : "status-pending";
+
+        return `
+            <tr>
+                <td>${escapeDashboardHTML(report.itemName)}</td>
+
+                <td>${escapeDashboardHTML(report.category)}</td>
+
+                <td>
+                    <span class="${reportTypeClass}">
+                        ${escapeDashboardHTML(report.itemType)}
+                    </span>
+                </td>
+
+                <td>${escapeDashboardHTML(report.itemDate)}</td>
+
+                <td>
+                    <span class="${statusClass}">
+                        ${escapeDashboardHTML(report.status)}
+                    </span>
+                </td>
+            </tr>
+        `;
+
+    }).join("");
+
+}
+
+
+// ==================================
+// 8. FETCH MY REPORTS FROM MONGODB
+// GET /api/reports/my
+// ==================================
+
+async function fetchDashboardReports() {
+
+    if (!recentReportsTable) return;
+
+    recentReportsTable.innerHTML = `
+        <tr>
+            <td colspan="5">Loading your reports...</td>
+        </tr>
+    `;
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:5000/api/reports/my",
+            {
+                method: "GET",
+
+                headers: {
+                    "Authorization": `Bearer ${dashboardToken}`
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.message || "Unable to load your reports."
+            );
+
+        }
+
+        dashboardStudentReports = data.reports || [];
+
+        updateReportStatistics(dashboardStudentReports);
+
+        displayDashboardRecentReports();
+
+    } catch (error) {
+
+        console.error("Dashboard Reports Error:", error);
+
+        document.getElementById("totalReports").textContent = "0";
+        document.getElementById("lostReports").textContent = "0";
+        document.getElementById("foundReports").textContent = "0";
+        document.getElementById("resolvedReports").textContent = "0";
+
+        recentReportsTable.innerHTML = `
+            <tr>
+                <td colspan="5">
+                    Unable to load reports.
+                    ${escapeDashboardHTML(error.message)}
+                </td>
+            </tr>
+        `;
+
+    }
+
+}
+
+
+// ==================================
+// 9. CLAIM REQUEST SYSTEM - MONGODB
+// ==================================
+
+const claimRequestsContainer = document.getElementById(
+    "claimRequestsContainer"
+);
+
+let dashboardClaimRequests = [];
+
+
+// ==================================
+// 10. UPDATE CLAIM STATISTICS
+// ==================================
 
 function updateClaimStatistics(claimRequests) {
 
@@ -238,37 +305,17 @@ function updateClaimStatistics(claimRequests) {
 }
 
 
-// =====================================
-// 9. DISPLAY RECEIVED CLAIM REQUESTS
-// =====================================
-
-const claimRequestsContainer = document.getElementById(
-    "claimRequestsContainer"
-);
-
+// ==================================
+// 11. DISPLAY RECEIVED CLAIM REQUESTS
+// ==================================
 
 function displayReceivedClaimRequests() {
 
-    if (!claimRequestsContainer || !dashboardStudent) return;
+    if (!claimRequestsContainer) return;
 
+    updateClaimStatistics(dashboardClaimRequests);
 
-    // GET ALL CLAIM REQUESTS
-    const allClaimRequests = getDashboardClaimRequests();
-
-
-    // FILTER REQUESTS SENT TO CURRENT STUDENT
-    const receivedClaimRequests = allClaimRequests.filter(
-        request =>
-            request.reporterEmail === dashboardStudent.email
-    );
-
-
-    // UPDATE STATISTICS
-    updateClaimStatistics(receivedClaimRequests);
-
-
-    // EMPTY STATE
-    if (receivedClaimRequests.length === 0) {
+    if (dashboardClaimRequests.length === 0) {
 
         claimRequestsContainer.innerHTML = `
             <div class="claims-empty">
@@ -281,18 +328,13 @@ function displayReceivedClaimRequests() {
         `;
 
         return;
-
     }
 
-
-    // SORT NEWEST REQUEST FIRST
-    receivedClaimRequests.sort(
-        (a, b) => b.id - a.id
+    const sortedClaims = [...dashboardClaimRequests].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
     );
 
-
-    // DISPLAY CLAIM CARDS
-    claimRequestsContainer.innerHTML = receivedClaimRequests.map(request => {
+    claimRequestsContainer.innerHTML = sortedClaims.map(request => {
 
         const statusClass =
             request.status === "Approved"
@@ -301,9 +343,9 @@ function displayReceivedClaimRequests() {
                     ? "claim-rejected"
                     : "claim-pending";
 
+        const statusText = escapeDashboardHTML(request.status);
 
-        const statusText = escapeClaimHTML(request.status);
-
+        const claimId = escapeDashboardHTML(request._id);
 
         return `
 
@@ -311,7 +353,7 @@ function displayReceivedClaimRequests() {
 
                 <div class="claim-request-header">
 
-                    <h3>${escapeClaimHTML(request.itemName)}</h3>
+                    <h3>${escapeDashboardHTML(request.itemName)}</h3>
 
                     <span class="claim-request-status ${statusClass}">
                         ${statusText}
@@ -319,59 +361,55 @@ function displayReceivedClaimRequests() {
 
                 </div>
 
-
                 <div class="claimant-info">
 
                     <p>
                         <strong>Claimant:</strong>
-                        ${escapeClaimHTML(request.claimantName)}
+                        ${escapeDashboardHTML(request.claimantName)}
                     </p>
 
                     <p>
                         <strong>Email:</strong>
-                        ${escapeClaimHTML(request.claimantEmail)}
+                        ${escapeDashboardHTML(request.claimantEmail)}
                     </p>
 
                     <p>
                         <strong>Phone:</strong>
-                        ${escapeClaimHTML(request.claimantPhone)}
+                        ${escapeDashboardHTML(request.claimantPhone)}
                     </p>
 
                     <p>
                         <strong>Request Date:</strong>
-                        ${escapeClaimHTML(
-                            request.createdAt
-                                ? new Date(request.createdAt).toLocaleDateString()
-                                : "Not available"
-                        )}
+                        ${request.createdAt
+                            ? escapeDashboardHTML(
+                                new Date(request.createdAt).toLocaleDateString()
+                              )
+                            : "Not available"}
                     </p>
 
                 </div>
-
 
                 <div class="claim-explanation">
 
                     <h4>Ownership Explanation</h4>
 
                     <p>
-                        ${escapeClaimHTML(request.explanation)}
+                        ${escapeDashboardHTML(request.explanation)}
                     </p>
 
                 </div>
-
 
                 ${
                     request.status === "Pending"
 
                     ? `
-
                         <div class="claim-actions">
 
                             <button
                                 type="button"
                                 class="approve-claim-btn"
                                 data-claim-action="approve"
-                                data-claim-id="${request.id}">
+                                data-claim-id="${claimId}">
                                 ✓ Approve
                             </button>
 
@@ -379,22 +417,18 @@ function displayReceivedClaimRequests() {
                                 type="button"
                                 class="reject-claim-btn"
                                 data-claim-action="reject"
-                                data-claim-id="${request.id}">
+                                data-claim-id="${claimId}">
                                 ✕ Reject
                             </button>
 
                         </div>
-
                     `
 
                     : `
-
                         <div class="claim-reviewed-message">
                             This request has been ${statusText.toLowerCase()}.
                         </div>
-
                     `
-
                 }
 
             </div>
@@ -406,260 +440,244 @@ function displayReceivedClaimRequests() {
 }
 
 
-// RUN CLAIM REQUEST DISPLAY
-displayReceivedClaimRequests();
+// ==================================
+// 12. FETCH RECEIVED CLAIMS
+// ==================================
 
+async function fetchReceivedClaimRequests() {
 
-// =====================================
-// 10. APPROVE / REJECT CLAIM REQUESTS
-// =====================================
+    if (!claimRequestsContainer) return;
 
+    claimRequestsContainer.innerHTML = `
+        <div class="claims-empty">
+            <span>⏳</span>
+            <h3>Loading Claim Requests...</h3>
+            <p>Please wait.</p>
+        </div>
+    `;
 
-// =====================================
-// 10. APPROVE / REJECT CLAIM REQUESTS
-// =====================================
+    try {
 
-claimRequestsContainer.addEventListener("click", function (event) {
+        const response = await fetch(
+            "http://localhost:5000/api/claims/received",
+            {
+                method: "GET",
 
-    const actionButton = event.target.closest("[data-claim-action]");
-
-    if (!actionButton) return;
-
-    const action = actionButton.dataset.claimAction;
-    const claimId = Number(actionButton.dataset.claimId);
-
-    // GET LATEST CLAIM REQUESTS
-    const claimRequests = getDashboardClaimRequests();
-
-    // FIND SELECTED REQUEST
-    const selectedClaim = claimRequests.find(
-        request => request.id === claimId
-    );
-
-    if (!selectedClaim) {
-
-        showAppNotification(
-            "Request Not Found",
-            "This claim request could not be found.",
-            "⚠️"
+                headers: {
+                    "Authorization": `Bearer ${dashboardToken}`
+                }
+            }
         );
 
-        displayReceivedClaimRequests();
-        return;
-    }
+        const data = await response.json();
 
-    // VERIFY REPORTER OWNERSHIP
-    if (selectedClaim.reporterEmail !== dashboardStudent.email) {
+        if (!response.ok) {
 
-        showAppNotification(
-            "Access Denied",
-            "You cannot manage this claim request.",
-            "⚠️"
-        );
-
-        return;
-    }
-
-    // ONLY PENDING REQUESTS CAN BE REVIEWED
-    if (selectedClaim.status !== "Pending") {
-
-        showAppNotification(
-            "Already Reviewed",
-            "This claim request has already been reviewed.",
-            "⚠️"
-        );
-
-        displayReceivedClaimRequests();
-        return;
-    }
-
-    // SET NEW STATUS
-    const newStatus =
-        action === "approve" ? "Approved" : "Rejected";
-
-
-    // CUSTOM CONFIRMATION
-    showConfirmationNotification(
-
-        action === "approve"
-            ? "Approve Claim Request?"
-            : "Reject Claim Request?",
-
-        action === "approve"
-            ? "Approving this request will mark the found item as Resolved and reject other pending claims for this item. Continue?"
-            : "Are you sure you want to reject this claim request?",
-
-        function () {
-
-            // GET LATEST DATA AGAIN
-            const latestClaims = getDashboardClaimRequests();
-
-            const latestClaim = latestClaims.find(
-                request => request.id === claimId
+            throw new Error(
+                data.message || "Unable to load claim requests."
             );
 
-            if (!latestClaim || latestClaim.status !== "Pending") {
+        }
 
-                showAppNotification(
-                    "Request Already Updated",
-                    "This claim request has already been reviewed.",
-                    "⚠️"
+        dashboardClaimRequests = data.claims || [];
+
+        displayReceivedClaimRequests();
+
+    } catch (error) {
+
+        console.error("Received Claims Error:", error);
+
+        claimRequestsContainer.innerHTML = `
+            <div class="claims-empty">
+                <span>⚠️</span>
+                <h3>Unable to Load Claims</h3>
+                <p>${escapeDashboardHTML(error.message)}</p>
+
+                <button
+                    type="button"
+                    id="retryClaimsButton"
+                    class="approve-claim-btn">
+                    Try Again
+                </button>
+            </div>
+        `;
+
+    }
+
+}
+
+
+// ==================================
+// 13. APPROVE / REJECT CLAIM REQUESTS
+// ==================================
+
+if (claimRequestsContainer) {
+
+    claimRequestsContainer.addEventListener("click", function(event) {
+
+        if (event.target.closest("#retryClaimsButton")) {
+            fetchReceivedClaimRequests();
+            return;
+        }
+
+        const actionButton = event.target.closest("[data-claim-action]");
+
+        if (!actionButton) return;
+
+        const action = actionButton.dataset.claimAction;
+        const claimId = actionButton.dataset.claimId;
+
+        const selectedClaim = dashboardClaimRequests.find(
+            request => String(request._id) === String(claimId)
+        );
+
+        if (!selectedClaim) {
+
+            showAppNotification(
+                "Request Not Found",
+                "This claim request could not be found.",
+                "⚠️"
+            );
+
+            fetchReceivedClaimRequests();
+            return;
+        }
+
+        if (selectedClaim.status !== "Pending") {
+
+            showAppNotification(
+                "Already Reviewed",
+                "This claim request has already been reviewed.",
+                "⚠️"
+            );
+
+            fetchReceivedClaimRequests();
+            return;
+        }
+
+        const newStatus =
+            action === "approve" ? "Approved" : "Rejected";
+
+
+        showConfirmationNotification(
+
+            action === "approve"
+                ? "Approve Claim Request?"
+                : "Reject Claim Request?",
+
+            action === "approve"
+                ? "Approving this request will mark the found item as Resolved and reject other pending claims for this item. Continue?"
+                : "Are you sure you want to reject this claim request?",
+
+            async function() {
+
+                const latestClaim = dashboardClaimRequests.find(
+                    request => String(request._id) === String(claimId)
                 );
 
-                displayReceivedClaimRequests();
-                return;
-            }
-
-            // VERIFY OWNERSHIP AGAIN
-            if (latestClaim.reporterEmail !== dashboardStudent.email) {
-                return;
-            }
-
-            // GET LATEST REPORTS
-            const latestReports = JSON.parse(
-                localStorage.getItem("reports") || "[]"
-            );
-
-            // FIND RELATED ITEM
-            const relatedItem = latestReports.find(
-                report => report.id === latestClaim.itemId
-            );
-
-            // CHECK ITEM BEFORE APPROVAL
-            if (action === "approve") {
-
-                if (!relatedItem || relatedItem.itemType !== "found") {
+                if (!latestClaim || latestClaim.status !== "Pending") {
 
                     showAppNotification(
-                        "Item Not Found",
-                        "The related found item could not be found.",
+                        "Request Already Updated",
+                        "This claim request has already been reviewed.",
                         "⚠️"
                     );
 
+                    await fetchReceivedClaimRequests();
                     return;
                 }
 
-                if (relatedItem.status === "Resolved") {
+                const card = actionButton.closest(".claim-request-card");
 
-                    showAppNotification(
-                        "Item Already Resolved",
-                        "This item has already been marked as resolved.",
-                        "⚠️"
-                    );
+                const buttons = card
+                    ? card.querySelectorAll("button[data-claim-action]")
+                    : [];
 
-                    return;
-                }
-
-                // MARK ITEM AS RESOLVED
-                relatedItem.status = "Resolved";
-
-                relatedItem.resolvedAt = new Date().toISOString();
-
-            }
-
-            // UPDATE SELECTED CLAIM
-            latestClaim.status = newStatus;
-
-            latestClaim.reviewedAt = new Date().toISOString();
-
-
-            // REJECT OTHER PENDING CLAIMS FOR SAME ITEM
-            if (action === "approve") {
-
-                latestClaims.forEach(request => {
-
-                    if (
-                        request.itemId === latestClaim.itemId &&
-                        request.id !== latestClaim.id &&
-                        request.status === "Pending"
-                    ) {
-
-                        request.status = "Rejected";
-
-                        request.reviewedAt = new Date().toISOString();
-
-                        request.rejectionReason =
-                            "Another claim request for this item was approved.";
-
-                    }
-
+                buttons.forEach(button => {
+                    button.disabled = true;
                 });
 
-            }
 
-
-            // SAVE BOTH DATASETS
-            const previousReports = localStorage.getItem("reports");
-            const previousClaims = localStorage.getItem("claimRequests");
-
-            try {
-
-                if (action === "approve") {
-
-                    localStorage.setItem(
-                        "reports",
-                        JSON.stringify(latestReports)
-                    );
-
-                }
-
-                localStorage.setItem(
-                    "claimRequests",
-                    JSON.stringify(latestClaims)
-                );
-
-
-                // REFRESH DASHBOARD
-                displayReceivedClaimRequests();
-
-
-                // SUCCESS NOTIFICATION
-                showAppNotification(
-                    action === "approve"
-                        ? "Item Successfully Resolved!"
-                        : "Claim Rejected!",
-
-                    action === "approve"
-                        ? "The item is now marked as Resolved. Other pending claims for this item have also been rejected."
-                        : "The claim request has been rejected successfully.",
-
-                    action === "approve" ? "✅" : "❌"
-                );
-
-            } catch (error) {
-
-                // RESTORE PREVIOUS DATA IF SAVING FAILS
                 try {
 
-                    if (previousReports === null) {
-                        localStorage.removeItem("reports");
-                    } else {
-                        localStorage.setItem("reports", previousReports);
+                    const response = await fetch(
+                        `http://localhost:5000/api/claims/${encodeURIComponent(claimId)}/review`,
+                        {
+                            method: "PATCH",
+
+                            headers: {
+                                "Content-Type": "application/json",
+                                "Authorization": `Bearer ${dashboardToken}`
+                            },
+
+                            body: JSON.stringify({
+                                action: newStatus
+                            })
+                        }
+                    );
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+
+                        throw new Error(
+                            data.message || "Unable to review claim."
+                        );
+
                     }
 
-                    if (previousClaims === null) {
-                        localStorage.removeItem("claimRequests");
-                    } else {
-                        localStorage.setItem("claimRequests", previousClaims);
+                    await fetchReceivedClaimRequests();
+
+                    // Refresh report statistics after approval
+                    if (action === "approve") {
+                        await fetchDashboardReports();
                     }
 
-                } catch (restoreError) {
-                    console.error("Storage restoration failed:", restoreError);
+                    showAppNotification(
+                        action === "approve"
+                            ? "Claim Approved!"
+                            : "Claim Rejected!",
+
+                        action === "approve"
+                            ? "The item has been marked as Resolved. Other pending claims have been rejected."
+                            : "The claim request has been rejected successfully.",
+
+                        action === "approve" ? "✅" : "❌"
+                    );
+
+                } catch (error) {
+
+                    console.error("Claim Review Error:", error);
+
+                    showAppNotification(
+                        "Unable to Update Claim",
+                        error.message || "Please try again.",
+                        "⚠️"
+                    );
+
+                    await fetchReceivedClaimRequests();
+
                 }
 
-                showAppNotification(
-                    "Update Failed",
-                    "Unable to save the changes. Please try again.",
-                    "⚠️"
-                );
+            },
 
-            }
+            action === "approve" ? "Approve" : "Reject"
 
-        },
+        );
 
-        action === "approve" ? "Approve" : "Reject"
+    });
 
-    );
+}
 
-});
 
+// ==================================
+// 14. INITIALIZE DASHBOARD
+// ==================================
+
+if (dashboardStudent && dashboardToken) {
+
+    fetchDashboardReports();
+
+    fetchReceivedClaimRequests();
+
+}

@@ -1,11 +1,11 @@
 
 /* =========================================
-   LOSTLINK - CONTACT FORM
+   LOSTLINK - CONTACT FORM (BACKEND)
 ========================================= */
 
 const contactForm = document.getElementById("contactForm");
 
-contactForm.addEventListener("submit", function(event) {
+contactForm.addEventListener("submit", async function (event) {
 
     event.preventDefault();
 
@@ -38,38 +38,65 @@ contactForm.addEventListener("submit", function(event) {
         return;
     }
 
-    // 3. CREATE MESSAGE OBJECT
-    const contactData = {
-        id: Date.now(),
-        name: name,
-        email: email,
-        subject: subject,
-        message: message,
-        submittedAt: new Date().toISOString()
-    };
+    // 3. PREVENT MULTIPLE SUBMISSIONS
+    const submitButton = contactForm.querySelector("button[type='submit']");
 
-    // 4. GET EXISTING MESSAGES
-    let contactMessages = JSON.parse(
-        localStorage.getItem("contactMessages")
-    ) || [];
+    submitButton.disabled = true;
+    submitButton.textContent = "Sending...";
 
-    // 5. ADD NEW MESSAGE
-    contactMessages.push(contactData);
+    try {
 
-    // 6. SAVE TO LOCAL STORAGE
-    localStorage.setItem(
-        "contactMessages",
-        JSON.stringify(contactMessages)
-    );
+        // 4. SEND MESSAGE TO BACKEND
+        const response = await fetch("http://localhost:5000/api/contact", {
 
-    // 7. RESET FORM
-    contactForm.reset();
+            method: "POST",
 
-    // 8. SUCCESS MESSAGE
-    showAppNotification(
-        "Message Submitted!",
-        "Thank you for contacting LostLink. Your message has been saved successfully.",
-        "✅"
-    );
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                name,
+                email,
+                subject,
+                message
+            })
+
+        });
+
+        const data = await response.json();
+
+        // 5. CHECK RESPONSE
+        if (!response.ok) {
+            throw new Error(data.message || "Failed to submit message.");
+        }
+
+        // 6. RESET FORM
+        contactForm.reset();
+
+        // 7. SUCCESS NOTIFICATION
+        showAppNotification(
+            "Message Submitted!",
+            "Thank you for contacting LostLink. Your message has been saved successfully.",
+            "✅"
+        );
+
+    } catch (error) {
+
+        console.error("Contact Form Error:", error);
+
+        showAppNotification(
+            "Submission Failed",
+            error.message || "Unable to send your message. Please try again.",
+            "❌"
+        );
+
+    } finally {
+
+        // 8. ENABLE BUTTON AGAIN
+        submitButton.disabled = false;
+        submitButton.textContent = "Send Message →";
+
+    }
 
 });

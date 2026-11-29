@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard | LostLink</title>
+
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin-dashboard.css">
+    <link rel="stylesheet" href="css/notifications.css">
+</head>
+
+<body>
+
+    <!-- ADMIN NAVBAR -->
+    <header class="navbar">
+
+        <div class="logo">
+            <a href="index.html">📍 Lost<span>Link.</span></a>
+        </div>
+
+        <nav class="navbarmenu1">
+            <a href="admin-dashboard.html" class="active">Overview</a>
+            <a href="#students">Students</a>
+            <a href="#reports">Reports</a>
+            <a href="#claims">Claims</a>
+            <a href="#messages">Messages</a>
+        </nav>
+
+        <div class="nav-actions">
+            <button class="logout-btn" id="adminLogout">Logout</button>
+        </div>
+
+    </header>
+
+
+    <!-- ADMIN DASHBOARD -->
+    <main class="admin-container">
+
+        <!-- WELCOME SECTION -->
+        <section class="admin-welcome">
+
+            <div>
+                <p class="admin-label">ADMIN PANEL</p>
+
+                <h1>Welcome back, <span id="adminName">Admin</span></h1>
+
+                <p>Manage your LostLink campus community from one place.</p>
+            </div>
+
+            <div class="admin-badge">
+                🛡️ Administrator
+            </div>
+
+        </section>
+
+
+        <!-- STATISTICS -->
+        <section class="admin-stats">
+
+            <div class="admin-stat-card">
+                <div class="admin-stat-icon">👨‍🎓</div>
+                <div>
+                    <p>Total Students</p>
+                    <h2 id="totalStudents">0</h2>
+                </div>
+            </div>
+
+            <div class="admin-stat-card">
+                <div class="admin-stat-icon">📋</div>
+                <div>
+                    <p>Total Reports</p>
+                    <h2 id="totalReports">0</h2>
+                </div>
+            </div>
+
+            <div class="admin-stat-card">
+                <div class="admin-stat-icon">📨</div>
+                <div>
+                    <p>Total Claims</p>
+                    <h2 id="totalClaims">0</h2>
+                </div>
+            </div>
+
+            <div class="admin-stat-card">
+                <div class="admin-stat-icon">💬</div>
+                <div>
+                    <p>Contact Messages</p>
+                    <h2 id="totalMessages">0</h2>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- QUICK ACTIONS -->
+        <section class="admin-section">
+
+            <div class="admin-section-heading">
+                <h2>Quick Actions</h2>
+                <p>Manage different parts of LostLink.</p>
+            </div>
+
+            <div class="admin-action-grid">
+
+                <a href="#students" class="admin-action-card">
+                    <span>👨‍🎓</span>
+                    <h3>Manage Students</h3>
+                    <p>View registered students.</p>
+                </a>
+
+                <a href="#reports" class="admin-action-card">
+                    <span>📋</span>
+                    <h3>Manage Reports</h3>
+                    <p>Monitor lost and found items.</p>
+                </a>
+
+                <a href="#messages" class="admin-action-card">
+                    <span>💬</span>
+                    <h3>Contact Messages</h3>
+                    <p>Read messages from users.</p>
+                </a>
+
+            </div>
+
+        </section>
+
+
+        <!-- STUDENTS SECTION -->
+        <section class="admin-section" id="students">
+
+            <div class="admin-section-heading">
+                <h2>Registered Students</h2>
+                <p>Students registered on the LostLink platform.</p>
+            </div>
+
+            <div class="admin-table-wrapper">
+
+                <table class="admin-table">
+
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Email</th>
+                            <th>College</th>
+                            <th>Student ID</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="studentsTableBody">
+                        <tr>
+                            <td colspan="4">Loading students...</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- REPORTS SECTION -->
+        <section class="admin-section" id="reports">
+
+            <div class="admin-section-heading">
+                <h2>Recent Reports</h2>
+                <p>Recently submitted lost and found reports.</p>
+            </div>
+
+            <div class="admin-table-wrapper">
+
+                <table class="admin-table">
+
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th>Category</th>
+                            <th>Type</th>
+                            <th>Reported By</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="adminReportsTableBody">
+                        <tr>
+                            <td colspan="5">Loading reports...</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================================
+     ADMIN CLAIMS MANAGEMENT
+========================================= -->
+
+        <section class="admin-section" id="claims">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Claims Management</h2>
+                    <p>Review and manage student ownership claims.</p>
+                </div>
+            </div>
+
+            <!-- CLAIM STATISTICS -->
+
+            <div class="admin-stats">
+
+                <div class="stat-card">
+                    <h3>Total Claims</h3>
+                    <p id="adminTotalClaims">0</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Pending</h3>
+                    <p id="adminPendingClaims">0</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Approved</h3>
+                    <p id="adminApprovedClaims">0</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Rejected</h3>
+                    <p id="adminRejectedClaims">0</p>
+                </div>
+
+            </div>
+
+            <!-- CLAIMS TABLE -->
+
+            <div class="admin-table-container">
+
+                <table class="admin-table">
+
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th>Claimant</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="adminClaimsTableBody">
+
+                        <tr>
+                            <td colspan="6">Loading claims...</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- CONTACT MESSAGES SECTION -->
+        <section class="admin-section" id="messages">
+
+            <div class="admin-section-heading">
+                <h2>Contact Messages</h2>
+                <p>Messages and feedback received from users.</p>
+            </div>
+
+            <div class="admin-table-wrapper">
+
+                <table class="admin-table">
+
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Subject</th>
+                            <th>Submitted On</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="adminMessagesTableBody">
+                        <tr>
+                            <td colspan="4">Loading messages...</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="dashboard-footer">
+        <p>© 2026 LostLink. Admin Panel.</p>
+    </footer>
+
+
+    <!-- JAVASCRIPT -->
+    <script src="js/notifications.js"></script>
+    <script src="js/admin-auth-guard.js"></script>
+    <script src="js/admin-dashboard.js"></script>
+</body>
+
+</html>
